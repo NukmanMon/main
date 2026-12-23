@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>main — Perencanaan Bermain &amp; Hangout</title>
+  <meta name="description" content="Rencanakan jadwal bermain dan hangout Anda secara formal, terstruktur, dan penuh warna bersama main." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Decorative top spectrum bar for formal colorful accent -->
+  <div class="spectrum-bar" aria-hidden="true">
+    <span class="seg seg-cobalt"></span>
+    <span class="seg seg-emerald"></span>
+    <span class="seg seg-amber"></span>
+    <span class="seg seg-rose"></span>
+    <span class="seg seg-violet"></span>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <div class="brand-emblem" aria-hidden="true">m</div>
+        <div>
+          <h1 class="brand-title">main</h1>
+          <p class="brand-subtitle">Agenda &amp; Perencanaan Bermain &middot; Hangout</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="today-pill" id="todayLabel"></span>
+        <button type="button" class="btn btn-outline btn-sm" id="copyAllBtn" title="Salin semua jadwal aktif ke clipboard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Salin Ringkasan</span>
+        </button>
+        <button type="button" class="btn btn-dark btn-sm" id="printBtn" title="Cetak atau simpan sebagai PDF">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>Cetak PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Hero Summary Strip -->
+    <section class="intro-band" aria-label="Pengantar">
+      <div class="intro-copy">
+        <p class="eyebrow">Lembar Perencanaan Resmi</p>
+        <h2 class="intro-heading">Susun momen berkumpul yang rapi, hangat, dan penuh warna.</h2>
+        <p class="intro-desc">
+          Catat <strong>nama</strong>, tentukan <strong>jadwal bermain</strong>, dan pilih <strong>destinasi</strong> favorit Anda. Semua tersimpan otomatis di peramban ini.
+        </p>
+      </div>
+      <div class="kpi-grid" aria-label="Ringkasan statistik rencana">
+        <div class="kpi-card kpi-cobalt">
+          <span class="kpi-label">Total Rencana</span>
+          <strong class="kpi-value" id="statTotal">0</strong>
+        </div>
+        <div class="kpi-card kpi-emerald">
+          <span class="kpi-label">Akan Datang</span>
+          <strong class="kpi-value" id="statUpcoming">0</strong>
+        </div>
+        <div class="kpi-card kpi-amber">
+          <span class="kpi-label">Selesai</span>
+          <strong class="kpi-value" id="statDone">0</strong>
+        </div>
+        <div class="kpi-card kpi-violet">
+          <span class="kpi-label">Destinasi Unik</span>
+          <strong class="kpi-value" id="statDestinations">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- Left Column: Formal Planning Form -->
+      <aside class="panel form-panel" aria-labelledby="formHeading">
+        <div class="panel-header">
+          <div>
+            <p class="panel-eyebrow" id="formModeLabel">Formulir Baru</p>
+            <h3 class="panel-title" id="formHeading">Tambah Rencana Main</h3>
+          </div>
+          <span class="mode-badge" id="editingBadge" hidden>Mode Edit</span>
+        </div>
+
+        <form id="planForm" class="plan-form" novalidate>
+          <input type="hidden" id="planId" />
+
+          <div class="form-field">
+            <label for="inputNama">Nama / Peserta <span class="req">*</span></label>
+            <input
+              type="text"
+              id="inputNama"
+              name="nama"
+              placeholder="Contoh: Raka, Dinda, Bima"
+              maxlength="120"
+              required
+              autocomplete="off"
+            />
+            <small class="field-error" id="errNama"></small>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-field">
+              <label for="inputTanggal">Tanggal Bermain <span class="req">*</span></label>
+              <input type="date" id="inputTanggal" name="tanggal" required />
+              <small class="field-error" id="errTanggal"></small>
+            </div>
+            <div class="form-field">
+              <label for="inputWaktu">Waktu <span class="req">*</span></label>
+              <input type="time" id="inputWaktu" name="waktu" required />
+              <small class="field-error" id="errWaktu"></small>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="inputDestinasi">Destinasi / Lokasi <span class="req">*</span></label>
+            <input
+              type="text"
+              id="inputDestinasi"
+              name="destinasi"
+              placeholder="Contoh: Kebun Raya Bogor, Kopi Tuku"
+              maxlength="140"
+              required
+              autocomplete="off"
+            />
+            <small class="field-error" id="errDestinasi"></small>
+          </div>
+
+          <div class="form-field">
+            <label>Kategori &amp; Nuansa Warna</label>
+            <div class="category-picker" id="categoryPicker" role="radiogroup" aria-label="Pilih kategori rencana">
+              <!-- Populated by app.js -->
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="inputCatatan">Catatan / Agenda <span class="opt">(opsional)</span></label>
+            <textarea
+              id="inputCatatan"
+              name="catatan"
+              rows="3"
+              maxlength="280"
+              placeholder="Dress code, titik kumpul, estimasi biaya, atau permainan yang dibawa..."
+            ></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span id="submitBtnText">Simpan Rencana</span>
+            </button>
+            <button type="button" class="btn btn-ghost" id="cancelEditBtn" hidden>Batal Edit</button>
+          </div>
+        </form>
+
+        <div class="form-footer-note">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Data tersimpan secara lokal di Google Chrome Anda melalui penyimpanan peramban.</span>
+        </div>
+      </aside>
+
+      <!-- Right Column: Schedule Directory -->
+      <section class="panel list-panel" aria-labelledby="listHeading">
+        <div class="list-header">
+          <div>
+            <p class="panel-eyebrow">Direktori Jadwal</p>
+            <h3 class="panel-title" id="listHeading">Daftar Rencana Bermain</h3>
+          </div>
+          <div class="view-switch" role="group" aria-label="Pilih tampilan">
+            <button type="button" class="view-btn active" data-view="card" id="viewCardBtn" title="Tampilan Kartu">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              <span>Kartu</span>
+            </button>
+            <button type="button" class="view-btn" data-view="table" id="viewTableBtn" title="Tampilan Tabel Formal">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+              <span>Tabel</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Toolbar: Search, Filter, Sort -->
+        <div class="toolbar">
+          <div class="search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="searchInput" placeholder="Cari nama atau destinasi..." aria-label="Cari rencana" />
+          </div>
+
+          <select id="filterStatus" class="toolbar-select" aria-label="Filter status">
+            <option value="all">Semua Status</option>
+            <option value="upcoming">Akan Datang</option>
+            <option value="today">Hari Ini</option>
+            <option value="done">Selesai</option>
+          </select>
+
+          <select id="filterCategory" class="toolbar-select" aria-label="Filter kategori">
+            <option value="all">Semua Kategori</option>
+          </select>
+
+          <select id="sortBy" class="toolbar-select" aria-label="Urutkan jadwal">
+            <option value="soonest">Jadwal Terdekat</option>
+            <option value="latest">Jadwal Terjauh</option>
+            <option value="newest">Terbaru Ditambahkan</option>
+            <option value="name">Nama (A–Z)</option>
+          </select>
+        </div>
+
+        <!-- Active count & reset row -->
+        <div class="list-meta-bar">
+          <span id="resultCount" class="result-count">Menampilkan 0 rencana</span>
+          <div class="meta-actions">
+            <button type="button" class="link-btn" id="resetFilterBtn" hidden>Reset filter</button>
+            <button type="button" class="link-btn link-danger" id="clearDoneBtn" hidden>Hapus yang selesai</button>
+          </div>
+        </div>
+
+        <!-- Card Container -->
+        <div id="plansContainer" class="cards-grid" aria-live="polite"></div>
+
+        <!-- Table Container -->
+        <div id="tableWrapper" class="table-wrapper" hidden>
+          <table class="plans-table">
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama &amp; Catatan</th>
+                <th>Jadwal</th>
+                <th>Destinasi &amp; Kategori</th>
+                <th>Status</th>
+                <th class="col-actions">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="plansTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="m9 16 2 2 4-4"/></svg>
+          </div>
+          <h4 id="emptyTitle">Belum ada rencana bermain</h4>
+          <p id="emptyDesc">Silakan isi formulir di sebelah kiri untuk menambahkan jadwal bermain dan destinasi pertama Anda.</p>
+          <button type="button" class="btn btn-outline btn-sm" id="restoreSampleBtn" hidden>Muat Contoh Jadwal</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-logo">main</span>
+        <span class="footer-sep">&middot;</span>
+        <span>Perencanaan Bermain &amp; Hangout</span>
+      </div>
+      <div class="footer-meta">Dibuat dengan tampilan formal &amp; penuh warna</div>
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Print-only formal header -->
+  <div class="print-banner" aria-hidden="true">
+    <h1>main — Daftar Jadwal Bermain &amp; Hangout</h1>
+    <p id="printTimestamp"></p>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
