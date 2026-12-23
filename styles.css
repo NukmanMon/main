@@ -515,14 +515,44 @@ body {
   border-top: 1px dashed var(--border);
   display: flex;
   gap: 8px;
-  align-items: flex-start;
+  align-items: center;
   font-size: 0.77rem;
   color: var(--ink-muted);
 }
-.form-footer-note svg {
+
+.db-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   flex-shrink: 0;
-  margin-top: 1px;
-  color: var(--emerald);
+  background: var(--ink-muted);
+}
+.db-dot-loading {
+  background: var(--amber);
+  box-shadow: 0 0 0 3px var(--amber-soft);
+}
+.db-dot-online {
+  background: var(--emerald);
+  box-shadow: 0 0 0 3px var(--emerald-soft);
+}
+.db-dot-error {
+  background: var(--rose);
+  box-shadow: 0 0 0 3px var(--rose-soft);
+}
+
+.btn:disabled,
+.icon-btn:disabled,
+.link-btn:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}
+
+.loading-state {
+  text-align: center;
+  padding: 40px 20px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 /* List Panel */

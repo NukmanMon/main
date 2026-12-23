@@ -1,0 +1,14 @@
+{
+  "name": "main-planner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aplikasi web perencanaan bermain & hangout bernuansa formal dan colorful dengan backend Neon Postgres",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "@vercel/functions": "^3.9.0"
+  }
+}

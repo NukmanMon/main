@@ -51,7 +51,7 @@
         <p class="eyebrow">Lembar Perencanaan Resmi</p>
         <h2 class="intro-heading">Susun momen berkumpul yang rapi, hangat, dan penuh warna.</h2>
         <p class="intro-desc">
-          Catat <strong>nama</strong>, tentukan <strong>jadwal bermain</strong>, dan pilih <strong>destinasi</strong> favorit Anda. Semua tersimpan otomatis di peramban ini.
+          Catat <strong>nama</strong>, tentukan <strong>jadwal bermain</strong>, dan pilih <strong>destinasi</strong> favorit Anda. Semua tersimpan langsung di database Neon Postgres.
         </p>
       </div>
       <div class="kpi-grid" aria-label="Ringkasan statistik rencana">
@@ -156,9 +156,9 @@
           </div>
         </form>
 
-        <div class="form-footer-note">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-          <span>Data tersimpan secara lokal di Google Chrome Anda melalui penyimpanan peramban.</span>
+        <div class="form-footer-note" id="dbStatusBar">
+          <span class="db-dot db-dot-loading" id="dbStatusDot" aria-hidden="true"></span>
+          <span id="dbStatusText">Menghubungkan ke database Neon Postgres...</span>
         </div>
       </aside>
 

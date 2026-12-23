@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "main_play_plans_v1";
+  const API_URL = "/api/plans";
 
   const CATEGORIES = [
     { id: "kafe", label: "Kafe & Ngobrol", color: "#2563eb", soft: "#eff6ff" },
@@ -14,7 +14,6 @@
 
   const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 
-  // Utility: date offset helper for realistic default sample plans
   function isoDateOffset(days) {
     const d = new Date();
     d.setDate(d.getDate() + days);
@@ -22,56 +21,6 @@
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
-  }
-
-  function createSamplePlans() {
-    const now = Date.now();
-    return [
-      {
-        id: "sample-1",
-        nama: "Raka, Dinda & Bima",
-        tanggal: isoDateOffset(0),
-        waktu: "16:30",
-        destinasi: "Kopi Titik Temu, Jakarta Selatan",
-        kategori: "kafe",
-        catatan: "Bahas rencana liburan akhir bulan, kumpul di area teras lantai 2.",
-        selesai: false,
-        createdAt: now - 300000,
-      },
-      {
-        id: "sample-2",
-        nama: "Tim Badminton Sabtu",
-        tanggal: isoDateOffset(3),
-        waktu: "08:00",
-        destinasi: "GOR Cempaka Putih — Lapangan 3",
-        kategori: "olahraga",
-        catatan: "Bawa raket masing-masing dan sepatu indoor. Patungan shuttlecock di lokasi.",
-        selesai: false,
-        createdAt: now - 200000,
-      },
-      {
-        id: "sample-3",
-        nama: "Nadia, Fajar & Sari",
-        tanggal: isoDateOffset(6),
-        waktu: "19:00",
-        destinasi: "Gartenhaus Bistro & Lounge",
-        kategori: "kuliner",
-        catatan: "Dress code rapi santai (smart casual). Reservasi atas nama Nadia.",
-        selesai: false,
-        createdAt: now - 100000,
-      },
-      {
-        id: "sample-4",
-        nama: "Komunitas Strategi",
-        tanggal: isoDateOffset(-2),
-        waktu: "14:00",
-        destinasi: "Meeple & Brew Board Game Cafe",
-        kategori: "game",
-        catatan: "Sesi turnamen Catan & Ticket to Ride.",
-        selesai: true,
-        createdAt: now - 500000,
-      },
-    ];
   }
 
   // DOM References
@@ -97,8 +46,12 @@
     inputDestinasi: document.getElementById("inputDestinasi"),
     inputCatatan: document.getElementById("inputCatatan"),
     categoryPicker: document.getElementById("categoryPicker"),
+    submitBtn: document.getElementById("submitBtn"),
     submitBtnText: document.getElementById("submitBtnText"),
     cancelEditBtn: document.getElementById("cancelEditBtn"),
+
+    dbStatusDot: document.getElementById("dbStatusDot"),
+    dbStatusText: document.getElementById("dbStatusText"),
 
     errNama: document.getElementById("errNama"),
     errTanggal: document.getElementById("errTanggal"),
@@ -126,31 +79,45 @@
   };
 
   // App State
-  let plans = loadPlans();
+  let plans = [];
   let selectedCategory = CATEGORIES[0].id;
   let currentView = "card";
+  let isLoading = true;
+  let isSaving = false;
   let toastTimer = null;
 
-  function loadPlans() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw === null) {
-        const samples = createSamplePlans();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
-        return samples;
-      }
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return createSamplePlans();
-    }
+  function setDbStatus(state, text) {
+    el.dbStatusDot.className = `db-dot db-dot-${state}`;
+    el.dbStatusText.textContent = text;
   }
 
-  function savePlans() {
+  async function apiRequest(url, options = {}) {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+      ...options,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || `Permintaan gagal (${res.status})`);
+    }
+    return data;
+  }
+
+  async function fetchPlans() {
+    isLoading = true;
+    setDbStatus("loading", "Memuat data dari database Neon Postgres...");
+    render();
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
-    } catch {
-      showToast("Penyimpanan lokal penuh atau tidak tersedia.");
+      const data = await apiRequest(API_URL, { method: "GET" });
+      plans = Array.isArray(data.plans) ? data.plans : [];
+      isLoading = false;
+      setDbStatus("online", "Terhubung ke database Neon Postgres — data tersimpan permanen.");
+      render();
+    } catch (err) {
+      isLoading = false;
+      setDbStatus("error", "Gagal terhubung ke database API.");
+      render();
+      showToast(err.message || "Gagal memuat data dari database.");
     }
   }
 
@@ -193,7 +160,8 @@
       return { key: "today", label: "Hari Ini", cls: "badge-status-today" };
     }
     if (plan.tanggal > todayStr) {
-      const diffMs = getScheduleDateTime({ ...plan, waktu: "00:00" }) -
+      const diffMs =
+        getScheduleDateTime({ ...plan, waktu: "00:00" }) -
         new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
       const diffDays = Math.round(diffMs / 86400000);
       const label = diffDays === 1 ? "Besok" : `${diffDays} hari lagi`;
@@ -220,7 +188,6 @@
     }, 2800);
   }
 
-  // Initialize Header Date & Default Form Inputs
   function initDefaults() {
     const now = new Date();
     const formattedToday = now.toLocaleDateString("id-ID", {
@@ -262,7 +229,6 @@
     el.filterCategory.insertAdjacentHTML("beforeend", opts);
   }
 
-  // Validation & Form Handling
   function clearErrors() {
     [el.errNama, el.errTanggal, el.errWaktu, el.errDestinasi].forEach((n) => (n.textContent = ""));
     [el.inputNama, el.inputTanggal, el.inputWaktu, el.inputDestinasi].forEach((i) =>
@@ -313,6 +279,12 @@
     el.cancelEditBtn.hidden = true;
   }
 
+  function setSavingState(saving, labelText) {
+    isSaving = saving;
+    el.submitBtn.disabled = saving;
+    if (labelText) el.submitBtnText.textContent = labelText;
+  }
+
   function startEdit(id) {
     const target = plans.find((p) => p.id === id);
     if (!target) return;
@@ -337,7 +309,6 @@
     el.form.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  // Filter & Sort
   function getFilteredPlans() {
     const query = el.searchInput.value.trim().toLowerCase();
     const statusFilter = el.filterStatus.value;
@@ -380,7 +351,6 @@
     return filtered;
   }
 
-  // Stats
   function updateStats() {
     const total = plans.length;
     const done = plans.filter((p) => p.selesai).length;
@@ -395,9 +365,18 @@
     el.clearDoneBtn.hidden = done === 0;
   }
 
-  // Rendering
   function render() {
     updateStats();
+
+    if (isLoading) {
+      el.resultCount.textContent = "Memuat data dari database...";
+      el.plansContainer.hidden = false;
+      el.tableWrapper.hidden = true;
+      el.emptyState.hidden = true;
+      el.plansContainer.innerHTML = `<div class="loading-state" style="grid-column:1/-1;">Mengambil jadwal terbaru dari Neon Postgres...</div>`;
+      return;
+    }
+
     const list = getFilteredPlans();
     const hasFilters =
       el.searchInput.value.trim() !== "" ||
@@ -418,7 +397,7 @@
       if (plans.length === 0) {
         el.emptyTitle.textContent = "Belum ada rencana bermain";
         el.emptyDesc.textContent =
-          "Silakan isi formulir di sebelah kiri untuk menambahkan jadwal bermain dan destinasi pertama Anda.";
+          "Silakan isi formulir di sebelah kiri untuk menambahkan jadwal bermain dan destinasi pertama Anda ke database.";
         el.restoreSampleBtn.hidden = false;
       } else {
         el.emptyTitle.textContent = "Tidak ada rencana yang cocok";
@@ -534,7 +513,6 @@
     `;
   }
 
-  // Clipboard helpers
   function formatPlanText(plan) {
     const cat = CATEGORY_MAP[plan.kategori] || CATEGORIES[0];
     const lines = [
@@ -563,31 +541,47 @@
     }
   }
 
-  // Delegated Card/Table Actions
-  function handleActionClick(event) {
+  async function handleActionClick(event) {
     const btn = event.target.closest("[data-action]");
     if (!btn) return;
     const { action, id } = btn.dataset;
     const idx = plans.findIndex((p) => p.id === id);
     if (idx === -1) return;
 
-    if (action === "toggle") {
-      plans[idx].selesai = !plans[idx].selesai;
-      savePlans();
-      render();
-      showToast(plans[idx].selesai ? "Rencana ditandai selesai." : "Rencana diaktifkan kembali.");
-    } else if (action === "edit") {
+    if (action === "edit") {
       startEdit(id);
-    } else if (action === "copy") {
+      return;
+    }
+    if (action === "copy") {
       const text = `Agenda main:\n${formatPlanText(plans[idx])}`;
       copyText(text, "Detail rencana berhasil disalin.");
-    } else if (action === "delete") {
-      const removed = plans[idx];
-      plans.splice(idx, 1);
-      savePlans();
-      if (el.planId.value === id) resetFormMode();
-      render();
-      showToast(`"${removed.nama}" telah dihapus.`);
+      return;
+    }
+
+    btn.disabled = true;
+    try {
+      if (action === "toggle") {
+        const nextDone = !plans[idx].selesai;
+        const data = await apiRequest(`${API_URL}?id=${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ id, selesai: nextDone }),
+        });
+        plans[idx] = data.plan;
+        render();
+        showToast(nextDone ? "Rencana ditandai selesai." : "Rencana diaktifkan kembali.");
+      } else if (action === "delete") {
+        const removed = plans[idx];
+        await apiRequest(`${API_URL}?id=${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+        plans = plans.filter((p) => p.id !== id);
+        if (el.planId.value === id) resetFormMode();
+        render();
+        showToast(`"${removed.nama}" telah dihapus dari database.`);
+      }
+    } catch (err) {
+      btn.disabled = false;
+      showToast(err.message || "Terjadi kesalahan saat mengakses database.");
     }
   }
 
@@ -599,9 +593,9 @@
     renderCategoryPicker();
   });
 
-  el.form.addEventListener("submit", (e) => {
+  el.form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (isSaving || !validateForm()) return;
 
     const editingId = el.planId.value;
     const payload = {
@@ -613,25 +607,33 @@
       catatan: el.inputCatatan.value.trim(),
     };
 
-    if (editingId) {
-      const idx = plans.findIndex((p) => p.id === editingId);
-      if (idx !== -1) {
-        plans[idx] = { ...plans[idx], ...payload };
-        showToast("Perubahan rencana berhasil disimpan.");
+    setSavingState(true, editingId ? "Menyimpan perubahan..." : "Menyimpan ke database...");
+    try {
+      if (editingId) {
+        const data = await apiRequest(`${API_URL}?id=${encodeURIComponent(editingId)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ id: editingId, ...payload }),
+        });
+        const idx = plans.findIndex((p) => p.id === editingId);
+        if (idx !== -1) plans[idx] = data.plan;
+        showToast("Perubahan rencana berhasil disimpan ke database.");
+      } else {
+        const data = await apiRequest(API_URL, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        plans.unshift(data.plan);
+        showToast("Rencana bermain baru berhasil disimpan ke database.");
       }
-    } else {
-      plans.unshift({
-        id: `plan-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        ...payload,
-        selesai: false,
-        createdAt: Date.now(),
-      });
-      showToast("Rencana bermain baru berhasil ditambahkan.");
+      resetFormMode();
+      render();
+      setDbStatus("online", "Terhubung ke database Neon Postgres — data tersimpan permanen.");
+    } catch (err) {
+      showToast(err.message || "Gagal menyimpan rencana ke database.");
+      el.submitBtnText.textContent = editingId ? "Simpan Perubahan" : "Simpan Rencana";
+    } finally {
+      setSavingState(false);
     }
-
-    savePlans();
-    resetFormMode();
-    render();
   });
 
   el.cancelEditBtn.addEventListener("click", resetFormMode);
@@ -665,20 +667,38 @@
     render();
   });
 
-  el.clearDoneBtn.addEventListener("click", () => {
-    const before = plans.length;
-    plans = plans.filter((p) => !p.selesai);
-    const removedCount = before - plans.length;
-    savePlans();
-    render();
-    showToast(`${removedCount} rencana selesai telah dibersihkan.`);
+  el.clearDoneBtn.addEventListener("click", async () => {
+    el.clearDoneBtn.disabled = true;
+    try {
+      const data = await apiRequest(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "clearDone" }),
+      });
+      plans = plans.filter((p) => !p.selesai);
+      render();
+      showToast(`${data.deletedCount ?? 0} rencana selesai telah dihapus dari database.`);
+    } catch (err) {
+      showToast(err.message || "Gagal menghapus rencana selesai.");
+    } finally {
+      el.clearDoneBtn.disabled = false;
+    }
   });
 
-  el.restoreSampleBtn.addEventListener("click", () => {
-    plans = createSamplePlans();
-    savePlans();
-    render();
-    showToast("Contoh jadwal berhasil dimuat kembali.");
+  el.restoreSampleBtn.addEventListener("click", async () => {
+    el.restoreSampleBtn.disabled = true;
+    try {
+      const data = await apiRequest(API_URL, {
+        method: "POST",
+        body: JSON.stringify({ action: "seed" }),
+      });
+      plans = Array.isArray(data.plans) ? data.plans : [];
+      render();
+      showToast("Contoh jadwal berhasil dimuat ke database.");
+    } catch (err) {
+      showToast(err.message || "Gagal memuat contoh jadwal.");
+    } finally {
+      el.restoreSampleBtn.disabled = false;
+    }
   });
 
   el.copyAllBtn.addEventListener("click", () => {
@@ -692,7 +712,10 @@
     }
 
     const body = active.map(formatPlanText).join("\n\n");
-    copyText(`Rencana Bermain & Hangout — main\n\n${body}`, `${active.length} jadwal aktif disalin ke clipboard.`);
+    copyText(
+      `Rencana Bermain & Hangout — main\n\n${body}`,
+      `${active.length} jadwal aktif disalin ke clipboard.`
+    );
   });
 
   el.printBtn.addEventListener("click", () => {
@@ -701,5 +724,5 @@
 
   // Boot
   initDefaults();
-  render();
+  fetchPlans();
 })();
